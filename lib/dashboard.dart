@@ -10,25 +10,60 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Simulyatsiya uchun ma'lumotlar
-  int bpm = 75;
-  int systolic = 120;
-  int diastolic = 80;
-  double healthStatus = 0.92; // 92% (Sog'liq holati indikatori)
+  int _selectedIndex = 0;
+
+  final List<Widget> _pages = [
+    const MedicalMonitorPage(),
+    const HealthHistoryPage(),
+    const PatientProfilePage(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: _pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+              icon: Icon(Icons.monitor_heart_outlined),
+              selectedIcon: Icon(Icons.monitor_heart),
+              label: "Monitoring"),
+          NavigationDestination(
+              icon: Icon(Icons.analytics_outlined),
+              selectedIcon: Icon(Icons.analytics),
+              label: "Tahlillar"),
+          NavigationDestination(
+              icon: Icon(Icons.person_2_outlined),
+              selectedIcon: Icon(Icons.person_2),
+              label: "Profil"),
+        ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 1. ASOSIY MONITORING (DASHBOARD)
+// ==========================================
+class MedicalMonitorPage extends StatefulWidget {
+  const MedicalMonitorPage({super.key});
+
+  @override
+  State<MedicalMonitorPage> createState() => _MedicalMonitorPageState();
+}
+
+class _MedicalMonitorPageState extends State<MedicalMonitorPage> {
+  int bpm = 72;
   late Timer _timer;
 
   @override
   void initState() {
     super.initState();
-    // Demo vaqtida raqamlar "o'ynab" turishi uchun timer
-    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (mounted) {
-        setState(() {
-          bpm = 70 + Random().nextInt(15);
-          systolic = 115 + Random().nextInt(10);
-          diastolic = 75 + Random().nextInt(10);
-        });
-      }
+    _timer = Timer.periodic(const Duration(seconds: 2), (t) {
+      if (mounted) setState(() => bpm = 68 + Random().nextInt(10));
     });
   }
 
@@ -41,188 +76,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8EDEB),
+      backgroundColor: const Color(0xFFFDFDFD),
       appBar: AppBar(
-        automaticallyImplyLeading:
-            false, // Orqaga qaytish tugmasini olib tashlash
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Row(
-          children: [
-            Icon(Icons.favorite, color: Color(0xFFE63946)),
-            SizedBox(width: 8),
-            Text('CardioMind Dashboard',
-                style: TextStyle(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18)),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline, color: Color(0xFFE63946)),
-            onPressed: () {},
-          ),
-        ],
+        title: const Text("Salomatlik holati",
+            style: TextStyle(fontWeight: FontWeight.w600)),
+        centerTitle: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Xayrli kun, Jasurbek!",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const Text("Bugungi salomatlik ko'rsatkichlaringiz:",
-                style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 10),
+            _buildLiveStatusHeader(),
             const SizedBox(height: 25),
-
-            // 1. Asosiy "Health Status" Card (Noutbuk batareyasi analogiyasi)
-            _buildHealthStatusCard(),
-            const SizedBox(height: 20),
-
-            // 2. Metrikalar (BPM va Qon bosimi)
-            Row(
-              children: [
-                Expanded(
-                    child: _buildMetricCard("Yurak urishi", "$bpm", "bpm",
-                        Icons.favorite, const Color(0xFFE63946))),
-                const SizedBox(width: 15),
-                Expanded(
-                    child: _buildMetricCard(
-                        "Qon bosimi",
-                        "$systolic/$diastolic",
-                        "mmHg",
-                        Icons.speed,
-                        const Color(0xFF457B9D))),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            // 3. Uyqu va Faollik
-            Row(
-              children: [
-                Expanded(
-                    child: _buildMetricCard(
-                        "Uyqu", "7.5", "soat", Icons.bedtime, Colors.indigo)),
-                const SizedBox(width: 15),
-                Expanded(
-                    child: _buildMetricCard("Qadamlar", "4,250", "ta",
-                        Icons.directions_walk, Colors.orange)),
-              ],
-            ),
+            _buildMeasurementGrid(),
             const SizedBox(height: 25),
-
-            // 4. Shifokor bilan tezkor aloqa
-            _buildDoctorSection(),
+            _buildHealthReminder(),
           ],
         ),
-      ),
-      // SOS Tugmasi
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showSOSDialog(),
-        backgroundColor: const Color(0xFFE63946),
-        icon: const Icon(Icons.emergency, color: Colors.white),
-        label: const Text("SOS",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
     );
   }
 
-  // Sog'liq holati vidjeti (Batareya ko'rinishida)
-  Widget _buildHealthStatusCard() {
+  Widget _buildLiveStatusHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        gradient:
+            LinearGradient(colors: [Colors.red.shade400, Colors.red.shade700]),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15)
+          BoxShadow(
+              color: Colors.red.withOpacity(0.3),
+              blurRadius: 15,
+              offset: const Offset(0, 8))
         ],
       ),
       child: Column(
         children: [
+          const Text("Hozirgi puls",
+              style: TextStyle(color: Colors.white70, fontSize: 16)),
+          const SizedBox(height: 10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text("Yurak resursi",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              Icon(Icons.bolt, color: Colors.green[400]),
+              Text("$bpm",
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 64,
+                      fontWeight: FontWeight.bold)),
+              const SizedBox(width: 8),
+              const Text("BPM",
+                  style: TextStyle(color: Colors.white70, fontSize: 20)),
             ],
           ),
-          const SizedBox(height: 20),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                height: 140,
-                width: 140,
-                child: CircularProgressIndicator(
-                  value: healthStatus,
-                  strokeWidth: 15,
-                  backgroundColor: Colors.grey[200],
-                  valueColor: AlwaysStoppedAnimation<Color>(healthStatus > 0.8
-                      ? Colors.greenAccent
-                      : Colors.orangeAccent),
-                ),
-              ),
-              Column(
-                children: [
-                  Text("${(healthStatus * 100).toInt()}%",
-                      style: const TextStyle(
-                          fontSize: 32, fontWeight: FontWeight.bold)),
-                  const Text("Stabil",
-                      style: TextStyle(
-                          color: Colors.green, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            "Yurak urishi ritmi bir maromda. Havotirga o'rin yo'q.",
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 13),
-          ),
+          const SizedBox(height: 15),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+                color: Colors.white24, borderRadius: BorderRadius.circular(20)),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 16),
+                SizedBox(width: 8),
+                Text("Holat: Barqaror",
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w500)),
+              ],
+            ),
+          )
         ],
       ),
     );
   }
 
-  Widget _buildMetricCard(
-      String title, String value, String unit, IconData icon, Color color) {
+  Widget _buildMeasurementGrid() {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      mainAxisSpacing: 15,
+      crossAxisSpacing: 15,
+      childAspectRatio: 1.1,
+      children: [
+        _medicalStatTile(
+            "Qon bosimi", "120/80", "mmHg", Icons.speed, Colors.blue),
+        _medicalStatTile(
+            "Kislorod", "98%", "SpO2", Icons.bloodtype, Colors.orange),
+        _medicalStatTile(
+            "Tana harorati", "36.6", "°C", Icons.thermostat, Colors.green),
+        _medicalStatTile(
+            "Suv miqdori", "1.2", "Litr", Icons.water_drop, Colors.cyan),
+      ],
+    );
+  }
+
+  Widget _medicalStatTile(
+      String label, String value, String unit, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.1)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-                color: color.withOpacity(0.1), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 12),
-          Text(title,
-              style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          const SizedBox(height: 4),
+          Icon(icon, color: color, size: 28),
+          const Spacer(),
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
               Text(value,
                   style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold)),
+                      fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(width: 4),
               Text(unit,
-                  style: const TextStyle(fontSize: 10, color: Colors.black45)),
+                  style: const TextStyle(fontSize: 10, color: Colors.grey)),
             ],
           ),
         ],
@@ -230,72 +208,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDoctorSection() {
+  Widget _buildHealthReminder() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF457B9D),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
+          color: Colors.blue.shade50, borderRadius: BorderRadius.circular(20)),
+      child: const Row(
         children: [
-          const CircleAvatar(
-            radius: 25,
-            backgroundColor: Colors.white24,
-            child: Icon(Icons.person, color: Colors.white),
-          ),
-          const SizedBox(width: 15),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("Shaxsiy shifokor",
-                    style: TextStyle(color: Colors.white70, fontSize: 12)),
-                Text("Dr. Alisher Vohidov",
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16)),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.phone_in_talk, color: Colors.white),
-          ),
+          Icon(Icons.info_outline, color: Colors.blue),
+          SizedBox(width: 15),
+          Expanded(
+              child: Text(
+                  "Bugungi dori qabul qilish vaqti: 14:00 da (Asprin 100mg)",
+                  style: TextStyle(color: Colors.blue, fontSize: 13))),
         ],
       ),
     );
   }
+}
 
-  void _showSOSDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFFE63946),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text("SOS SIGNAL!",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: const Text(
-          "Shifokorga va yaqinlaringizga favqulodda xabar va joylashuvingiz yuborilsinmi?",
-          style: TextStyle(color: Colors.white),
+// ==========================================
+// 2. PROFIL SAHIFASI (HAQIQIY FOYDALANUVCHI)
+// ==========================================
+class PatientProfilePage extends StatelessWidget {
+  const PatientProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Shaxsiy ma'lumotlar")),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const CircleAvatar(
+                radius: 50,
+                backgroundColor: Color(0xFFE63946),
+                child: Icon(Icons.person, size: 50, color: Colors.white)),
+            const SizedBox(height: 15),
+            const Text("Jasurbek Jo'lanboyev",
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            const Text("ID: CM-99801", style: TextStyle(color: Colors.grey)),
+            const SizedBox(height: 30),
+            _profileItem("Tug'ilgan sana", "12.05.1998", Icons.calendar_month),
+            _profileItem("Qon guruhi", "A+ (I)", Icons.favorite),
+            _profileItem(
+                "Surunkali kasalliklar", "Mavjud emas", Icons.list_alt),
+            _profileItem(
+                "Dori allergiyasi", "Penitsillin", Icons.warning_amber),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {},
+                style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(15),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15))),
+                child: const Text("Tibbiy kartani ko'rish",
+                    style: TextStyle(color: Color(0xFFE63946))),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("BEKOR QILISH",
-                  style: TextStyle(color: Colors.white70))),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white, foregroundColor: Colors.red),
-            child: const Text("YUBORISH"),
-          ),
+      ),
+    );
+  }
+
+  Widget _profileItem(String title, String val, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.grey, size: 20),
+          const SizedBox(width: 15),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            Text(val,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+          ]),
         ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 3. TAHLILLAR / TARIX (CHART SIMULYATSIYASI)
+// ==========================================
+class HealthHistoryPage extends StatelessWidget {
+  const HealthHistoryPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Tahlillar tarixi")),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(20),
+        itemCount: 7,
+        separatorBuilder: (c, i) => const Divider(height: 30),
+        itemBuilder: (context, index) => Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.show_chart, color: Colors.redAccent),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        "O'lchov natijasi (${DateTime.now().day - index}-mart)",
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const Text("O'rtacha puls: 72 bpm | Bosim: 120/80",
+                        style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  ]),
+            ),
+            const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+          ],
+        ),
       ),
     );
   }
