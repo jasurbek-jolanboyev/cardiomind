@@ -1,0 +1,47 @@
+name: cardiomind
+description: "CardioMind Monitor - Yurak holatini kuzatish va erta ogohlantirish tizimi."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.1.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  
+  # Bluetooth orqali brasletga ulanish uchun
+  flutter_blue_plus: ^1.31.1
+  
+  # Ma'lumotlarni (til, login) qurilmada saqlash uchun
+  shared_preferences: ^2.2.2
+  
+  # Favqulodda holatda telefonni silkitganda shifokorga xabar yuborish uchun
+  shake: ^3.0.0
+  sensors_plus: ^6.1.2
+  
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  
+  # Ikonka yaratuvchi paket
+  flutter_launcher_icons: ^0.13.1
+
+# Ikonka sozlamalari
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/logo.png"
+  # Investorlarga jiddiy ko'rinishi uchun to'q ko'k (Medical Blue) fon
+  adaptive_icon_background: "#1A237E" 
+  adaptive_icon_foreground: "assets/logo.png"
+
+flutter:
+  uses-material-design: true
+  
+  # Logo rasm manzilini aktivlashtirishni unutmang
+  assets:
+    - assets/logo.png
